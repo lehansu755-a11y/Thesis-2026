@@ -19,7 +19,7 @@ table-scale: 75%
 
 | Author | Sulehan | Neptun | CRX1CQ |
 | --- | --- | --- | --- |
-| Supervisor | Novák Péter | Project ID | 2026-OL-05 |
+| Supervisor | Novák Péter | Project ID | 2026-NP-05 |
 
 **Goal:** Design, implement and evaluate a complete 2D rigid-body engine, with coordinated simulation as the main research focus.
 
