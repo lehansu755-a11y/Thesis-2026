@@ -121,112 +121,56 @@ Sandbox: configure → play → pause/step → inspect → reset. Structural edi
 ---
 
 <!-- @slide 06 Architecture -->
-<!-- @layout AA/BC/BC/BC/BC/BC/BC/BC collapse -->
 <!-- @slide-theme slate sky gray -->
-
 <!-- @set-align left -->
 <!-- @set-gap 0.4 -->
 
 ## Initial technical proposal
 
-**06 — Modular architecture with global coordination**
-
-***
-
-<!-- @set-align left -->
-<!-- @set-gap 0.4 -->
-<!-- @set-scale 80% -->
+**06 — System architecture**
 
 ```mermaid
-flowchart TD
- A["Game / Sandbox / Tests"] --> B["Public API / Commands"]
- B <--> C["Global Step Coordinator"]
- C <--> M["Physics Modules"]
- M <--> W["Shared World State"]
+flowchart LR
+ A["Game / Sandbox<br/>Public API"] <--> C["Global Step<br/>Coordinator"]
+ C <--> M["Physics<br/>modules"]
+ M <--> W["Shared<br/>world state"]
 ```
 
-***
+**Physics modules:** Time / integration · Collision / CCD · Contact / joint solver · Island / activity.
 
-<!-- @set-align left -->
-<!-- @set-gap 0.45 -->
-<!-- @set-scale 90% -->
+**Coordinator:** Execution order, module feedback and cache invalidation. It does not replace the algorithms.
 
-**Physics modules**
-
-- Time management and integration
-- Collision detection and CCD
-- Contact and joint solver
-- Island and activity manager
-
-**Coordinator:** controls execution order, module feedback and cache invalidation; does not replace algorithms.
-
-**Output:** committed states, events and diagnostics through the API.
-
-**Stack:** C++17, CMake, automated tests, separate SFML sandbox.
+**API:** Command queue; committed states, events and diagnostics. **Stack:** C++17, CMake, SFML sandbox, automated tests.
 
 ---
 
 <!-- @slide 07 Coordination Policy -->
-<!-- @layout AA/BC/BC/BC/BC/BC/BC/BC collapse -->
 <!-- @slide-theme slate sky gray -->
-
 <!-- @set-align left -->
 <!-- @set-gap 0.4 -->
 
 ## Initial technical proposal
 
-**07 — Main research: coordination policy**
-
-***
-
-<!-- @set-align left -->
-<!-- @set-gap 0.45 -->
-<!-- @set-scale 90% -->
-
-**Time management**
+**07 — Global coordination policy**
 
 Fixed outer step `H`; synchronized substeps `h = H/n`.
 
-**Motion risk**
+| Signal | Coordinator action |
+| --- | --- |
+| Travel / feature scale | Choose global substeps; flag CCD |
+| New contact / changed velocity | Refresh affected bounds and contacts |
+| Contact / joint error | Increase island iterations within cap |
+| Low activity | Sleep eligible islands; wake before solving |
+| Work limit | Log overload; safe fallback; no unchecked advance |
 
-Travel / local feature scale → choose global substeps and flag CCD.
+**Hypothesis:** Better quality at comparable cost, or lower cost at comparable quality.
 
-**Changed velocity or new contacts**
-
-Refresh affected bounds and contacts.
-
-**Contact or joint error**
-
-Increase island solver iterations within a cap.
-
-***
-
-<!-- @set-align left -->
-<!-- @set-gap 0.45 -->
-<!-- @set-scale 90% -->
-
-**Low activity**
-
-Sleep eligible islands; wake before solving.
-
-**Work limit**
-
-Log overload; conservative fallback; no unchecked advance.
-
-**Scheduling rules**
-
-Deterministic thresholds, not wall-clock decisions. Global substeps first; independent island clocks deferred.
-
-**Hypothesis**
-
-Better quality at comparable cost, or lower cost at comparable quality.
+*Deterministic thresholds, not wall-clock decisions; independent island clocks deferred.*
 
 ---
 
 <!-- @slide 08 Global Pipeline -->
-<!-- @layout AA/BC/BC/BC/BC/BC/BC/BC collapse -->
 <!-- @slide-theme slate sky gray -->
-
 <!-- @set-align left -->
 <!-- @set-gap 0.4 -->
 
@@ -234,91 +178,50 @@ Better quality at comparable cost, or lower cost at comparable quality.
 
 **08 — One outer simulation step**
 
-***
-
-<!-- @set-align left -->
-<!-- @set-gap 0.4 -->
-<!-- @set-scale 80% -->
-
 ```mermaid
-flowchart TD
- A["1. Prepare"] --> B["2. Calculate"]
- B --> C["3. Validate / Advance"]
- C -->|More substeps| B
- C -->|Complete| D["4. Commit"]
+flowchart LR
+ A[Prepare] --> B[Calculate]
+ B --> C[Validate / Advance]
+ C -->|Repeat| B
+ C -->|Complete| D[Commit]
 ```
 
-**Time rule:** All bodies reach the same outer-step clock.
+**Prepare:** Commands, wake bodies, choose substeps.
 
-***
+**Calculate:** Integrate forces, refresh bounds and contacts, update islands, solve velocities.
 
-<!-- @set-align left -->
-<!-- @set-gap 0.45 -->
-<!-- @set-scale 85% -->
+**Validate / Advance:** Recheck motion and CCD, advance with TOI, refresh contacts and correct positions.
 
-**1. Prepare:** apply commands, wake bodies, choose global substeps.
+**Commit:** Update caches and sleeping; publish states and events.
 
-**2. Calculate:** integrate forces, refresh bounds and contacts, update islands, solve velocities.
-
-**3. Validate / Advance:** revalidate motion and CCD, advance with TOI, refresh contacts and correct positions.
-
-**4. Commit:** update caches and sleeping; publish states and events.
-
-**Safe boundaries:** structural edits wait; one-shot impulses apply once, persistent forces across the intended step.
+**Rules:** Same outer clock; safe edit boundaries; one-shot impulses once; persistent forces across the step.
 
 ---
 
 <!-- @slide 09 Scheduling Example -->
-<!-- @layout AA/BC/BC/BC/BC/BC/BC/BC collapse -->
 <!-- @slide-theme slate sky gray -->
-
 <!-- @set-align left -->
 <!-- @set-gap 0.4 -->
 
 ## Initial technical proposal
 
-**09 — Concrete example: motion-aware substeps**
+**09 — Motion-aware substeps**
 
-***
+`travel = |v| * H`, `risk = travel / feature_scale`
 
-<!-- @set-align left -->
-<!-- @set-gap 0.5 -->
-<!-- @set-scale 90% -->
+`n = clamp(ceil(max_active_risk / 0.5), 1, 8)`
 
-**Constant-velocity translation heuristic**
+H = 1/60 s; local feature scale = 0.1 m (constant velocity).
 
-`travel = |v| * H`
-
-`risk = travel / feature_scale`
-
-`n = clamp(`
-
-`ceil(max_active_risk / 0.5), 1, 8)`
-
-**Example settings**
-
-- Outer step: H = 1/60 s
-- Local feature scale: 0.1 m
-
-*Threshold and cap are provisional.*
-
-***
-
-<!-- @set-align left -->
-<!-- @set-gap 0.45 -->
-<!-- @set-scale 90% -->
-
-| Speed (m/s) | Travel (m) | Risk | n |
+| Speed (m/s) | Travel (m) | Risk | Substeps |
 | --- | --- | --- | --- |
 | 0.6 | 0.01 | 0.1 | 1 |
 | 12 | 0.20 | 2 | 4 |
 | 60 | 1.00 | 10 | 8 (cap) |
 
-**Together:** 8 global substeps.
+**Together:** 8 global substeps. CCD and motion revalidation remain necessary; rotation, acceleration and thin features need conservative extensions.
 
-Rotation, acceleration and thin features require conservative extensions. CCD and motion revalidation remain necessary.
-
-*Illustrative calculations, not measured results.*
+*Illustrative calculations; provisional threshold and cap.*
 
 ---
 
