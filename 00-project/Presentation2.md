@@ -3,24 +3,23 @@ project_outline: "[[00-project/01-project-outline]]"
 title: "Custom 2D Physics Engine for Games — Presentation 2 V3.5"
 text-scale: 80%
 h1-scale: 85%
-h2-scale: 95%
-h3-scale: 85%
-table-scale: 80%
+h2-scale: 70%
+h3-scale: 80%
+table-scale: 75%
 ---
 
 <!-- @slide 01 Introduction -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 # Custom 2D Physics Engine for Games
 
-### Presentation 2 — Specification and Initial Technical Proposal (V3.5)
+**Presentation 2 — Specification and Initial Technical Proposal (V3.5)**
 
-| | |
-| --- | --- |
-| Author | Sulehan |
-| Neptun | CRX1CQ |
-| Supervisor | Novák Péter |
-| Project ID | 2026-OL-05 |
+| Author | Sulehan | Neptun | CRX1CQ |
+| --- | --- | --- | --- |
+| Supervisor | Novák Péter | Project ID | 2026-OL-05 |
 
 **Goal:** Design, implement and evaluate a complete 2D rigid-body engine, with coordinated simulation as the main research focus.
 
@@ -30,12 +29,14 @@ table-scale: 80%
 
 <!-- @slide 02 Specification -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 ## Specification summary
 
-### 02 — Purpose and scope
+**02 — Purpose and scope**
 
-**Problem:** Optimizing a single module does not necessarily improve the whole engine. Impulses change motion predictions; step size affects contact stability; sleeping affects detection work.
+**Problem:** Faster individual modules do not guarantee a better engine. Impulses affect predictions; step size affects stability; sleeping affects detection work.
 
 | Core deliverable | Extended research functions |
 | --- | --- |
@@ -50,10 +51,12 @@ table-scale: 80%
 
 <!-- @slide 03 Existing Engines -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 ## Specification summary
 
-### 03 — Initial research findings
+**03 — Initial research findings**
 
 | Existing solution | What it teaches us |
 | --- | --- |
@@ -62,7 +65,7 @@ table-scale: 80%
 | [Chipmunk2D](https://files.slembcke.net/chipmunk/release/ChipmunkLatest-Docs/): persistent contacts, group sleeping | Reuse valid state and propagate wake-up |
 | Broadmark / Small Steps | Compare workload and quality under controlled conditions |
 
-**Research question:** Can a shared policy for time stepping, contact solving and state revalidation improve the quality–cost trade-off?
+**Research question:** Can coordinated stepping, contact solving and state revalidation improve the quality–cost trade-off?
 
 Existing mechanisms are not claimed as original contributions.
 
@@ -70,140 +73,139 @@ Existing mechanisms are not claimed as original contributions.
 
 <!-- @slide 04 User Journey -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 ## Main user journeys and requirements
 
-### 04 — Two users, one engine
+**04 — Two users, one engine**
 
 **Users:** 2D game developers and students / researchers.
 
 ```mermaid
 flowchart LR
- A[Create world] --> B[Configure bodies and settings]
- B --> C[Run or step]
- C --> D[Read states and events]
- D --> E[Inspect or integrate]
- E --> F{Change or reset?}
- F -->|Yes| B
- F -->|No| C
+ A["Create<br/>world"] --> B["Configure bodies<br/>and settings"]
+ B --> C["Run / step"]
+ C --> D["Read states/events<br/>Inspect / integrate"]
+ D -->|Change or reset| B
+ D -->|Continue| C
 ```
 
-Game developers use the public API; students use the same API through a separate sandbox. The core works without rendering.
+**Developers:** Public API. **Students:** Separate sandbox using the same API. Rendering-independent core.
 
-Sandbox: configure → play → pause/step → inspect → reset. Structural changes occur at safe step boundaries.
+Sandbox: configure → play → pause/step → inspect → reset. Structural edits only at safe step boundaries.
 
 ---
 
 <!-- @slide 05 Requirements -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 ## Main user journeys and requirements
 
-### 05 — Requirements and acceptance checks
+**05 — Requirements and acceptance checks**
 
 | ID | Capability | Acceptance check |
 | --- | --- | --- |
-| FR1 | World/body lifecycle and configuration | Create/remove; reject invalid mass and geometry |
-| FR2 | Force, torque, impulse and fixed stepping | Free-fall and rotation tests |
-| FR3 | Detection, friction and restitution | Shape-pair and impact tests |
-| FR4 | CCD, joints and activity (extended) | Fast-wall, joint and wake-up tests |
-| FR5 | API, events, queries and diagnostics | Committed state, begin/end events and reset |
+| FR1 | World, bodies, configuration | Create/remove; reject invalid mass/geometry |
+| FR2 | Force, torque, impulse, fixed step | Free fall; rotation |
+| FR3 | Detection, friction, restitution | Shape pairs; impacts |
+| FR4 | CCD, joints, activity (extended) | Fast-wall; joints; wake-up |
+| FR5 | API, events, queries, diagnostics | Committed state; begin/end events; reset |
 
-**Non-functional:** rendering independence; repeatability on the same build; accuracy/stability measured against reference cases; median/p95 step time; interchangeable internal modules.
+**Non-functional:** no rendering dependency; repeatability on the same build; reference accuracy/stability tests; median/p95 step time; replaceable modules.
 
-Provisional thresholds: 1% free-fall position error at 1 s with H=1/60 s and sufficient substeps; zero misses in the defined analytic CCD cases. Final tolerances after baseline tests.
+**Provisional targets:** 1% free-fall position error at 1 s (H=1/60 s, sufficient substeps); zero misses in defined analytic CCD cases. Calibrate after baseline tests.
 
 ---
 
 <!-- @slide 06 Architecture -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 ## Initial technical proposal
 
-### 06 — Modular architecture with global coordination
+**06 — Modular architecture with global coordination**
 
 ```mermaid
-flowchart TD
- G[Game / Sandbox / Tests] --> A[Public API and command queue]
- A --> C[Global Step Coordinator]
- C --> T[Time and integration]
- C --> D[Collision and CCD]
- C --> S[Contacts and joints solver]
- C --> I[Island and activity manager]
- T <--> W[Authoritative world state]
+flowchart LR
+ G["Game / Sandbox / Tests<br/>Public API + command queue"] --> C["Global Step<br/>Coordinator"]
+ C --> T["Time / integration"]
+ C <--> D["Collision / CCD"]
+ C <--> S["Contact / joint solver"]
+ C <--> I["Island / activity"]
+ T <--> W["Authoritative<br/>world state"]
  D <--> W
  S <--> W
  I <--> W
- D --> C
- S --> C
- I --> C
- C --> E[Committed states / events / diagnostics]
- E --> G
 ```
 
-**Coordinator:** controls execution order, shared signals and invalidation. It does not replace specialist algorithms.
+**Coordinator:** execution order, shared signals and invalidation — not a replacement for algorithms. Returns committed states, events and diagnostics through the API.
 
-Proposed stack: C++17, CMake, automated tests, separate SFML sandbox.
+**Stack:** C++17, CMake, automated tests, separate SFML sandbox.
 
 ---
 
 <!-- @slide 07 Coordination Policy -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 ## Initial technical proposal
 
-### 07 — Main research: coordination policy
+**07 — Main research: coordination policy**
 
 Fixed outer step `H`; synchronized internal substeps `h = H/n`.
 
 | Shared signal | Coordinator action |
 | --- | --- |
-| Predicted travel / local feature scale | Choose global substeps; flag CCD work |
+| Travel / local feature scale | Global substeps; flag CCD |
 | New contacts / changed velocity | Refresh affected bounds and contacts |
-| Contact or joint residual | Increase island solver iterations within a cap |
+| Contact / joint residual | Increase island iterations within cap |
 | Low activity over time | Sleep eligible islands; wake before solving |
-| Work limit reached | Record overload; conservative fallback, no unchecked advance |
+| Work limit reached | Log overload; conservative fallback; no unchecked advance |
 
-Deterministic thresholds; no wall-clock-driven simulation decisions. Global substeps first; independent island clocks are deferred.
+Deterministic thresholds, not wall-clock decisions. Global substeps first; independent island clocks deferred.
 
-**Hypothesis:** coordinated resource allocation can improve quality at comparable cost, or reduce cost at comparable quality.
+**Hypothesis:** better quality at comparable cost, or lower cost at comparable quality.
 
 ---
 
 <!-- @slide 08 Global Pipeline -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 ## Initial technical proposal
 
-### 08 — One outer simulation step
+**08 — One outer simulation step**
 
 ```mermaid
-flowchart TD
- A[Apply commands and wake] --> B[Choose synchronized substeps]
- B --> C[Integrate external forces]
- C --> D[Refresh bounds and contacts]
- D --> E[Update islands and solve velocities]
- E --> F[Revalidate motion / CCD]
- F --> G[Advance with TOI handling]
- G --> H[Refresh contacts / correct positions]
- H --> I{Outer step complete?}
- I -->|No| C
- I -->|Yes| J[Update caches and sleeping]
- J --> K[Commit states and events]
+flowchart LR
+ A["Prepare<br/>Apply commands + wake<br/>Choose global substeps"] --> B["Calculate<br/>Integrate external forces<br/>Refresh bounds + contacts<br/>Update islands + solve velocities"]
+ B --> C["Validate and advance<br/>Revalidate motion / CCD<br/>Advance with TOI<br/>Refresh contacts + correct positions"]
+ C -->|More substeps| B
+ C -->|Outer step complete| D["Finish<br/>Update caches + sleeping<br/>Commit states + events"]
 ```
 
-All bodies reach the same outer-step clock. Structural edits wait for safe boundaries. Apply one-shot impulses once; persistent forces across the intended step.
+**Time rule:** All bodies reach the same outer-step clock. Structural edits wait for safe boundaries.
+
+Apply one-shot impulses once; persistent forces across the intended step.
 
 ---
 
 <!-- @slide 09 Scheduling Example -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 ## Initial technical proposal
 
-### 09 — Concrete example: motion-aware substeps
+**09 — Concrete example: motion-aware substeps**
 
-Simplified scheduling heuristic for translation at constant velocity:
+**Constant-velocity translation heuristic:**
 
 `travel = |v| * H`, `risk = travel / feature_scale`
 
@@ -217,48 +219,52 @@ For H = 1/60 s and a local feature scale of 0.1 m:
 | 12 m/s | 0.20 m | 2 | 4 |
 | 60 m/s | 1.00 m | 10 | 8 (cap) |
 
-If these bodies coexist, the whole world uses 8 substeps. Rotation, acceleration and thin features require conservative extensions; CCD and revalidation remain necessary.
+**Together:** 8 global substeps. Rotation, acceleration and thin features need conservative extensions; CCD and revalidation remain necessary.
 
-*Illustrative calculations, not measured results; threshold and cap are provisional.*
+*Illustrative, not measured; threshold and cap are provisional.*
 
 ---
 
 <!-- @slide 10 Implementation Plan -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 ## Semester-2 implementation plan
 
-### 10 — Proposed 14-week semester plan
+**10 — Proposed 14-week semester plan**
 
 | Weeks | Deliverable | Exit condition |
 | --- | --- | --- |
-| 1–3 | Math, state, API, fixed-step dynamics | Analytic movement tests pass |
-| 4–6 | Broad/narrow phase, impulse solver, sandbox | Supported shape pairs and contacts pass |
-| 7–9 | CCD, joints, islands and sleeping (staged) | Fast-wall, joint and wake-up tests |
+| 1–3 | Math, state, API, fixed-step dynamics | Analytic movement tests |
+| 4–6 | Broad/narrow phase, impulses, sandbox | Shape-pair and contact tests |
+| 7–9 | CCD, joints, islands, sleeping (staged) | Fast-wall, joint, wake-up tests |
 | 10–11 | Coordination, invalidation, diagnostics | Replay and state-contract tests |
-| 12–14 | Benchmarks, ablation, documentation | Recorded quality–cost curves and limitations |
+| 12–14 | Benchmarks, ablation, documentation | Quality–cost curves and limitations |
 
-**Priority:** finish a stable core first. If time is limited, defer advanced CCD rotation, revolute joints and SoA optimization; preserve the fixed-policy baseline.
+**Priority:** stable core and fixed-policy baseline. Defer advanced rotational CCD, revolute joints and SoA if needed.
 
-Relative teaching weeks are proposed, not official calendar dates.
+*Proposed teaching weeks, not official calendar dates.*
 
 ---
 
 <!-- @slide 11 Risks and Next Steps -->
 <!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.55 -->
 
 ## Open risks and next steps
 
-### 11 — Open risks and next steps
+**11 — Open risks and next steps**
 
 | Risk | Mitigation / next action |
 | --- | --- |
-| Coordination overhead or global substep inflation | Profile; compare against fixed policy; cap and report work |
-| Stale bounds, impulses and sleeping state | Explicit invalidation and wake-up tests |
-| Tunneling or unstable constraints | Analytic CCD cases; residual and penetration tests |
-| Scope too large | Deliver stable core before extensions |
-| Overlap with existing research | Extend literature review; evaluate policy, not mechanism names |
+| Coordination cost / substep inflation | Profile vs fixed policy; cap and report work |
+| Stale bounds, impulses, sleep state | Invalidation and wake-up tests |
+| Tunneling / unstable constraints | Analytic CCD, residual and penetration tests |
+| Scope too large | Stable core before extensions |
+| Research overlap | Literature review; evaluate the policy |
 
-**Current output:** literature-informed architecture, concrete state rules, scheduling example and evaluation protocol.
+**Current output:** literature-informed architecture, state rules, scheduling example, evaluation protocol.
 
-**Next:** prototype baseline, verify contracts, calibrate thresholds and run controlled comparisons. No confirmed novelty or experimental improvement yet.
+**Next:** baseline, contract tests, threshold calibration, controlled comparisons. No confirmed novelty or experimental improvement yet.
