@@ -134,9 +134,9 @@ Sandbox: configure → play → pause/step → inspect → reset. Structural edi
 | C | Minimal runtime; more manual implementation |
 | C# | Easy development; managed runtime considerations |
 | Rust | Native library and memory safety; higher learning cost |
-| **C++17** | Native library, reusable tools and flexible integration |
+| **C++** | Native library, reusable tools and flexible integration |
 
-**Why C++17?**
+**Why C++?**
 
 - **Easy integration:** Independent native library with minimal external dependencies.
 - **Reduce repeated work:** Reuse standard containers and resource management tools.
@@ -166,7 +166,7 @@ flowchart LR
 
 **Coordinator:** Execution order, module feedback and cache invalidation. It does not replace the algorithms.
 
-**API:** Command queue; committed states, events and diagnostics. **Stack:** C++17, CMake, SFML sandbox, automated tests.
+**API:** Command queue; committed states, events and diagnostics. **Stack:** C++, CMake, SFML sandbox, automated tests.
 
 ---
 
