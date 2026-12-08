@@ -15,7 +15,7 @@ table-scale: 75%
 
 # Custom 2D Physics Engine for Games
 
-**Presentation 2 — Specification and Initial Technical Proposal (V3.5)**
+**Presentation 2 — Specification and Initial Technical Proposal**
 
 | Author | Sulehan | Neptun | CRX1CQ |
 | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Existing mechanisms are not claimed as original contributions.
 
 **04 — Two users, one engine**
 
-**Users:** 2D game developers and students / researchers.
+**Users:** 2D game developers (primary); students (secondary).
 
 ```mermaid
 flowchart LR
@@ -120,14 +120,40 @@ Sandbox: configure → play → pause/step → inspect → reset. Structural edi
 
 ---
 
-<!-- @slide 06 Architecture -->
+<!-- @slide 06 Programming Language -->
 <!-- @slide-theme slate sky gray -->
 <!-- @set-align left -->
 <!-- @set-gap 0.4 -->
 
 ## Initial technical proposal
 
-**06 — System architecture**
+**06 — Programming language selection**
+
+| Language | Main trade-off |
+| --- | --- |
+| C | Minimal runtime; more manual implementation |
+| C# | Easy development; managed runtime considerations |
+| Rust | Native library and memory safety; higher learning cost |
+| **C++17** | Native library, reusable tools and flexible integration |
+
+**Why C++17?**
+
+- **Easy integration:** Independent native library with minimal external dependencies.
+- **Reduce repeated work:** Reuse standard containers and resource management tools.
+- **Future extensibility:** Connect compatible C/C++ collision libraries through replaceable interfaces.
+
+**Goal:** A simple API for 2D game developers, not a language speed competition.
+
+---
+
+<!-- @slide 07 Architecture -->
+<!-- @slide-theme slate sky gray -->
+<!-- @set-align left -->
+<!-- @set-gap 0.4 -->
+
+## Initial technical proposal
+
+**07 — System architecture**
 
 ```mermaid
 flowchart LR
@@ -144,14 +170,14 @@ flowchart LR
 
 ---
 
-<!-- @slide 07 Coordination Policy -->
+<!-- @slide 08 Coordination Policy -->
 <!-- @slide-theme slate sky gray -->
 <!-- @set-align left -->
 <!-- @set-gap 0.4 -->
 
 ## Initial technical proposal
 
-**07 — Global coordination policy**
+**08 — Global coordination policy**
 
 Fixed outer step `H`; synchronized substeps `h = H/n`.
 
@@ -169,14 +195,14 @@ Fixed outer step `H`; synchronized substeps `h = H/n`.
 
 ---
 
-<!-- @slide 08 Global Pipeline -->
+<!-- @slide 09 Global Pipeline -->
 <!-- @slide-theme slate sky gray -->
 <!-- @set-align left -->
 <!-- @set-gap 0.4 -->
 
 ## Initial technical proposal
 
-**08 — One outer simulation step**
+**09 — One outer simulation step**
 
 ```mermaid
 flowchart LR
@@ -198,14 +224,14 @@ flowchart LR
 
 ---
 
-<!-- @slide 09 Scheduling Example -->
+<!-- @slide 10 Scheduling Example -->
 <!-- @slide-theme slate sky gray -->
 <!-- @set-align left -->
 <!-- @set-gap 0.4 -->
 
 ## Initial technical proposal
 
-**09 — Motion-aware substeps**
+**10 — Motion-aware substeps**
 
 `travel = |v| * H`, `risk = travel / feature_scale`
 
@@ -225,14 +251,14 @@ H = 1/60 s; local feature scale = 0.1 m (constant velocity).
 
 ---
 
-<!-- @slide 10 Implementation Plan -->
+<!-- @slide 11 Implementation Plan -->
 <!-- @slide-theme slate sky gray -->
 <!-- @set-align left -->
 <!-- @set-gap 0.55 -->
 
 ## Semester-2 implementation plan
 
-**10 — Proposed 14-week semester plan**
+**11 — Proposed 14-week semester plan**
 
 | Weeks | Deliverable | Exit condition |
 | --- | --- | --- |
@@ -248,14 +274,14 @@ H = 1/60 s; local feature scale = 0.1 m (constant velocity).
 
 ---
 
-<!-- @slide 11 Risks and Next Steps -->
+<!-- @slide 12 Risks and Next Steps -->
 <!-- @slide-theme slate sky gray -->
 <!-- @set-align left -->
 <!-- @set-gap 0.55 -->
 
 ## Open risks and next steps
 
-**11 — Open risks and next steps**
+**12 — Open risks and next steps**
 
 | Risk | Mitigation / next action |
 | --- | --- |
